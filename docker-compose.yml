@@ -1,0 +1,14 @@
+name: coderank-v1
+
+services:
+  web:
+    build: .
+    image: coderank-v1:dev
+    env_file: .env
+    ports:
+      - "8000:8000"
+    volumes:
+      - .:/app # live reload: runserver sees edits from the Mac
+    # The database is the shared "postgres" container already running on the Mac
+    # (not part of this compose file). The app reaches it through
+    # host.docker.internal:5432, set as DB_HOST in .env.

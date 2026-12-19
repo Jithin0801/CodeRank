@@ -157,3 +157,8 @@ LOGIN_REDIRECT_URL = 'DevHome'
 MEDIA_ROOT = os.path.join(BASE_DIR, 'media')
 
 MEDIA_URL = '/media/'
+
+# JDoodle compiler API (used by compiler_module to run submitted code)
+JDOODLE_URL = 'https://api.jdoodle.com/v1/execute/'
+JDOODLE_CLIENT_ID = os.environ.get('JDOODLE_CLIENT_ID', '')
+JDOODLE_CLIENT_SECRET = os.environ.get('JDOODLE_CLIENT_SECRET', '')

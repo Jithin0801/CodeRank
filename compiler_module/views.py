@@ -11,6 +11,20 @@ import requests
 from time import sleep
 from django.http.response import HttpResponse, JsonResponse
 from django.contrib.auth.models import User
+from django.conf import settings
+
+
+def run_on_jdoodle(code, stdin):
+    """Run Python 3 code on JDoodle with one test case input; return its JSON reply."""
+    response = requests.post(settings.JDOODLE_URL, json={
+        "clientId": settings.JDOODLE_CLIENT_ID,
+        "clientSecret": settings.JDOODLE_CLIENT_SECRET,
+        "script": code,
+        "stdin": stdin,
+        "language": "python3",
+        "versionIndex": "3"
+    })
+    return response.json()
 
 
 class ProblemDetailsSet():
@@ -122,19 +136,7 @@ def Compile(request, maintopic, subtopic, problem):
                      problem_content[0]["problem_testcase_two_input"],
                      problem_content[0]["problem_testcase_three_input"]]
 
-        responselist = []
-        for testcase in testcases:
-            response = requests.post("https://api.jdoodle.com/v1/execute/", json={
-                "clientId": "c33765ae70280c28efc025dba0ff7feb",
-                "clientSecret": "d93477fefdb0b8bb94e7a063d0798b94d087b602e0114de048b16e169566ddde",
-                "script": code,
-                "stdin": testcase,
-                "language": "python3",
-                "versionIndex": "3"
-            })
-            parsed_json = response.json()
-            print(parsed_json)
-            responselist.append(parsed_json)
+        responselist = [run_on_jdoodle(code, testcase) for testcase in testcases]
         return JsonResponse(responselist, safe=False)
 
 
@@ -263,19 +265,7 @@ def TestCompile(request, problem):
                      problem_content[0]["problem_testcase_two_input"],
                      problem_content[0]["problem_testcase_three_input"]]
 
-        responselist = []
-        for testcase in testcases:
-            response = requests.post("https://api.jdoodle.com/v1/execute/", json={
-                "clientId": "c33765ae70280c28efc025dba0ff7feb",
-                "clientSecret": "d93477fefdb0b8bb94e7a063d0798b94d087b602e0114de048b16e169566ddde",
-                "script": code,
-                "stdin": testcase,
-                "language": "python3",
-                "versionIndex": "3"
-            })
-            parsed_json = response.json()
-            print(parsed_json)
-            responselist.append(parsed_json)
+        responselist = [run_on_jdoodle(code, testcase) for testcase in testcases]
         return JsonResponse(responselist, safe=False)
 
 

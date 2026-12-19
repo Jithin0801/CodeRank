@@ -8,6 +8,7 @@ __pycache__/
 # Django
 db.sqlite3
 media/profile_pics/
+staticfiles/
 
 # OS / editor
 .DS_Store

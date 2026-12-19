@@ -150,6 +150,21 @@ USE_TZ = True
 
 STATIC_URL = '/static/'
 
+# Production only (dev keeps runserver's own static handling and logging):
+# collectstatic gathers files into STATIC_ROOT, WhiteNoise serves them.
+STATIC_ROOT = BASE_DIR / 'staticfiles'
+
+if not DEBUG:
+    MIDDLEWARE.insert(1, 'whitenoise.middleware.WhiteNoiseMiddleware')
+    STATICFILES_STORAGE = 'whitenoise.storage.CompressedManifestStaticFilesStorage'
+    # Django logs nothing useful to the console when DEBUG is off; send it to docker logs.
+    LOGGING = {
+        'version': 1,
+        'disable_existing_loggers': False,
+        'handlers': {'console': {'class': 'logging.StreamHandler'}},
+        'root': {'handlers': ['console'], 'level': 'INFO'},
+    }
+
 LOGIN_URL = 'DevLogIn'
 
 LOGIN_REDIRECT_URL = 'DevHome'

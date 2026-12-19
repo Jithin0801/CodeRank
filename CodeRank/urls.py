@@ -20,8 +20,12 @@ from django.views.generic.base import TemplateView
 from django.conf import settings
 from django.conf.urls.static import static
 
+from CodeRank import health
+
 urlpatterns = [
     path('admin/', admin.site.urls),
+    path('health/live', health.live),
+    path('health/ready', health.ready),
     path('',  TemplateView.as_view(
         template_name='login_module/home.html'), name='Home'),
     path('', include("login_module.urls")),

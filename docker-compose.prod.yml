@@ -1,0 +1,25 @@
+# Runs the production image locally, next to dev, on http://127.0.0.1:8001
+# docker compose -f docker-compose.prod.yml up -d --build
+name: coderank-v1-prod
+
+services:
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile.prod
+    image: coderank-v1:prod
+    env_file: .env
+    environment:
+      DJANGO_DEBUG: "False" # wins over env_file
+    ports:
+      - "8001:8000"
+    volumes:
+      - media:/app/media # uploads only; the code comes from the image
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/health/ready', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      start_period: 10s
+
+volumes:
+  media:

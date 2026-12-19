@@ -1,0 +1,47 @@
+# Production image: the code is baked in, served by Gunicorn as a non-root user.
+
+# Stage 1: has the compiler, builds the dependencies, then is thrown away.
+FROM python:3.7-slim AS builder
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends gcc libc6-dev libpq-dev \
+    && rm -rf /var/lib/apt/lists/*
+RUN python -m venv /opt/venv
+ENV PATH=/opt/venv/bin:$PATH
+COPY requirements.txt requirements-prod.txt ./
+RUN pip install --no-cache-dir -r requirements-prod.txt
+
+WORKDIR /app
+COPY . .
+# settings.py needs these to load. Dummy values, for this one command only.
+RUN DJANGO_SECRET_KEY=build-only DB_NAME=x DB_USER=x DB_PASSWORD=x \
+    python manage.py collectstatic --noinput
+# COPY keeps the host's file modes, and some files are owner-only (700) there.
+# Make them readable for the non-root user.
+RUN chmod -R a+rX /app
+
+# Stage 2: the image that ships.
+FROM python:3.7-slim
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PATH=/opt/venv/bin:$PATH
+
+# libpq5 is the runtime half of libpq-dev. UID is numeric so Kubernetes can check runAsNonRoot.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends libpq5 \
+    && rm -rf /var/lib/apt/lists/* \
+    && useradd --uid 10001 --no-create-home --shell /usr/sbin/nologin app
+
+WORKDIR /app
+COPY --from=builder /opt/venv /opt/venv
+COPY --from=builder /app /app
+
+# The code stays owned by root (read-only for the app); only uploads are writable.
+RUN mkdir -p media && chown app media
+USER 10001
+
+EXPOSE 8000
+# Exec form: Gunicorn is PID 1 and receives SIGTERM, so it shuts down gracefully.
+# Threads, because a worker waits on JDoodle for seconds. /dev/shm avoids heartbeat stalls on slow disks.
+CMD ["gunicorn", "CodeRank.wsgi:application", "--bind", "0.0.0.0:8000", \
+     "--workers", "2", "--threads", "4", "--worker-tmp-dir", "/dev/shm", \
+     "--access-logfile", "-"]

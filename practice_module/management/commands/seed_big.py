@@ -250,7 +250,7 @@ class Command(BaseCommand):
         rows = [(i, password, False, "user%d" % i, "User", str(i), "user%d@example.com" % i,
                  False, True, self.joined[i].isoformat()) for i in range(1, count + 1)]
         rows += [(count + i, password, False, "institute%d" % i, "Institute", str(i),
-                  "institute%d@example.com" % i, False, True, first_day.isoformat())
+                  "institute%d@example.com" % i, True, True, first_day.isoformat())
                  for i in range(1, INSTITUTES + 1)]
         copy_rows("auth_user", ["id", "password", "is_superuser", "username", "first_name", "last_name",
                                 "email", "is_staff", "is_active", "date_joined"], rows)
